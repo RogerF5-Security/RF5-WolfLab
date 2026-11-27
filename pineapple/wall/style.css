@@ -1,0 +1,40 @@
+/* RF5 WolfLab - Wall of Sheep (Pineapple MK7). Projector-friendly dark theme. */
+:root{--lime:#c6f24e;--mint:#83e4ba;--amber:#f3bc63}
+*{box-sizing:border-box}
+.wall-body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 90% 0%,#24352a 0,transparent 50%),#0d1115;color:#eef3fb;font:16px system-ui}
+.wall-shell{min-height:100vh;padding:35px 6vw;display:flex;flex-direction:column}
+.wall-top{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #334239;padding-bottom:22px}
+.brand{display:flex;align-items:center;gap:12px;font-size:16px}
+.brand b{letter-spacing:1px}
+.brand small{display:block;font-size:8px;letter-spacing:1.4px;color:#8aa;opacity:.8}
+.wall-status{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--mint)}
+.dot{width:10px;height:10px;border-radius:50%;background:#556;display:inline-block}
+.dot.online{background:var(--lime);box-shadow:0 0 10px var(--lime)}
+.wall-heading{display:grid;grid-template-columns:1fr auto;align-items:end;margin:35px 0 25px;gap:30px}
+.eyebrow{font-size:12px;letter-spacing:2px;color:var(--mint)}
+.wall-heading h1{font-size:clamp(46px,5vw,78px);margin:12px 0 0;line-height:1}
+.wall-heading h1 em{color:var(--amber);font-style:normal}
+.wall-heading p{max-width:340px;font-size:15px;color:#b0beb6}
+.wall-metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.wall-metrics article{border:1px solid #38483b;background:#18221d88;border-radius:14px;padding:22px 25px;display:flex;align-items:center;gap:25px}
+.wall-metrics b{font-size:54px;font-weight:550;color:var(--lime);line-height:1}
+.wall-metrics span{font-size:13px;color:#b0beb6;max-width:150px}
+.flock{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin:25px 0;flex:1;align-content:start}
+.sheep{border:1px solid #826031;background:#07100dee;border-radius:12px;padding:14px;text-align:center;animation:arrive .3s ease;box-shadow:0 10px 35px #0006}
+.sheep.sniffed{border-color:#a8432f}
+.sheep .animal{font-size:30px}
+.sheep b{display:block;font-size:13px;margin-top:5px;color:var(--amber)}
+.src-tag{display:inline-block;margin-top:5px;font-size:8px;letter-spacing:1px;color:#0d1115;background:var(--mint);border-radius:6px;padding:1px 6px}
+.sheep.sniffed .src-tag{background:#ff8a5c}
+.cred{margin-top:7px;display:flex;flex-direction:column;gap:2px;word-break:break-all}
+.cred-user{font-size:11px;color:#eef3fb;font-weight:600}
+.cred-pass{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;color:#ff9f6b;letter-spacing:2px}
+.cred-action{display:block;color:var(--mint);font-size:9px;margin-top:5px}
+.cred-device{display:block;color:#9fb3c8;font-size:9px;margin-top:4px}
+.wall-foot{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #334239;padding-top:20px;gap:20px}
+.wall-foot strong{font-size:15px;font-weight:550}
+.wall-foot span{font-size:10px;color:#9caea3;max-width:340px}
+.wall-empty{grid-column:1/-1;padding:40px;text-align:center;color:#8aa;border:1px dashed #3d5144;border-radius:14px}
+@keyframes arrive{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media(max-width:1050px){.flock{grid-template-columns:repeat(4,1fr)}.wall-heading{grid-template-columns:1fr}}
+@media(max-width:740px){.flock{grid-template-columns:repeat(2,1fr)}.wall-heading h1{font-size:44px}.wall-metrics b{font-size:38px}}

@@ -1,0 +1,64 @@
+{
+  "base": {
+    "watertight": true,
+    "consistentWinding": true,
+    "connectedComponents": 1,
+    "volumeMm3": 4825.5,
+    "triangles": 373204,
+    "boundsMm": [
+      [
+        -17.0,
+        -20.0,
+        0.0
+      ],
+      [
+        17.0,
+        24.0,
+        15.0
+      ]
+    ]
+  },
+  "lid": {
+    "watertight": true,
+    "consistentWinding": true,
+    "connectedComponents": 1,
+    "volumeMm3": 1864.19,
+    "triangles": 155184,
+    "boundsMm": [
+      [
+        -17.0,
+        -20.0,
+        0.0
+      ],
+      [
+        17.0,
+        24.0,
+        4.0
+      ]
+    ]
+  },
+  "gridMm": 0.2,
+  "units": "mm",
+  "physicalFitVerified": false,
+  "thermalPerformanceMeasured": false,
+  "printLayoutObjects": 2,
+  "printLayoutBoundsMm": [
+    82,
+    44,
+    15
+  ],
+  "nozzleAssumedMm": 0.4,
+  "pcbNominalMm": [
+    22.52,
+    18.0,
+    1.6
+  ],
+  "assembledHeightMm": 16.6,
+  "lidClearancePerSideMm": 0.3,
+  "preview": "case_preview.png",
+  "digitalChecks": {
+    "assembledBaseLidIntersectionVoxels": 0,
+    "nominalPcbBlockIntersectionVoxels": 0,
+    "scope": "Nominal PCB envelope only, not components, solder, cable or actual board measurements"
+  }
+}

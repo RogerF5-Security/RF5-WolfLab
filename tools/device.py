@@ -3,7 +3,7 @@ import argparse, hashlib, json, re, subprocess, sys
 from datetime import datetime
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
-EXPECTED_FIRMWARE='1.0.2'
+EXPECTED_FIRMWARE='1.3.0'
 def run(*args):
     r=subprocess.run([sys.executable,'-m','esptool',*map(str,args)],text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,encoding='utf-8',errors='replace')
     print(r.stdout,flush=True)
@@ -18,7 +18,7 @@ def choose_port(requested):
 def verify_dist():
     manifest=json.loads((ROOT/'dist/manifest.json').read_text(encoding='utf-8'))
     if manifest.get('version')!=EXPECTED_FIRMWARE:
-        raise RuntimeError('Faltan los binarios corregidos 1.0.2. Compila antes de instalar; no se escribio firmware.')
+        raise RuntimeError('Faltan los binarios 1.3.0. Compila antes de instalar; no se escribio firmware.')
     if manifest.get('chip')!='esp32c3':raise RuntimeError('Chip incorrecto en manifest')
     expected={'bootloader.bin':'0x0','partitions.bin':'0x8000','boot_app0.bin':'0xe000','firmware.bin':'0x10000'}
     if len(manifest.get('files',[]))!=4:raise RuntimeError('Manifest incompleto')

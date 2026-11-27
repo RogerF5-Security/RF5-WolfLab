@@ -1,18 +1,37 @@
 {
   "project": "RF5-WolfLab-C3",
-  "version": "1.0.3",
-  "generatedUtc": "2026-11-05T00:15:40.821620+00:00",
+  "version": "1.3.0",
+  "generatedUtc": "2026-11-25T00:00:00+00:00",
+  "feature": {
+    "name": "Wall of Sheep / captura de credenciales + huella de dispositivo + hostname",
+    "portalModes": ["login", "awareness"],
+    "firmwareCaptures": "Lo que el visitante escribe en el portal HTTP propio (usuario, contrasena, formulario) y la huella de su conexion al portal: MAC, randomizacion, RSSI, User-Agent, idioma, y hostname via NetBIOS/mDNS. No intercepta trafico externo ni HTTPS.",
+    "deviceFingerprint": ["mac", "macRandom", "rssi", "userAgent->device/os/browser", "acceptLanguage", "hostname(netbios/mdns)"],
+    "macAssociation": "Best-effort: exacta con una estacion, aproximada (ultima asociacion) con varias",
+    "hostnameCapture": {
+      "technique": "Listener UDP oportunista: NetBIOS 137 (nombre Windows) y mDNS 5353 (hostname.local Apple/Android). Sin modo promiscuo. DHCP Opcion 12 descartado (no expuesto por esp-idf dhcpserver).",
+      "dependsOn": "Que el cliente emita esos broadcasts; no siempre aparece",
+      "scope": "Solo panel/archivo del operador local; nunca en el mural publico",
+      "physicallyVerified": false,
+      "note": "Decodificadores compilados y probados con datos simulados en demo; la captura real sobre telefonos no se valido en placa en esta sesion."
+    },
+    "publicWallMasksPassword": true,
+    "publicWallDeviceBadge": "Etiqueta gruesa (tipo/SO/idioma); MAC, User-Agent y hostname completos no salen del host",
+    "fullSensitiveScope": "Solo archivo privado local (SQLite) y panel del operador en localhost",
+    "verifiedInDemo": "Mural: titular nuevo, usuario + contrasena enmascarada + badge de dispositivo, sin hostname. Panel: columnas usuario/contrasena/dispositivo; revelado con toggle muestra hostname/MAC(rand)/RSSI/UA. Datos ficticios.",
+    "physicalRadioVerified": false
+  },
   "firmware": {
-    "version": "1.0.2",
+    "version": "1.3.0",
     "compiled": true,
-    "compilationSource": "User normal PowerShell: COMPILAR.cmd SUCCESS, 44.90 seconds; output images independently checked in agent session.",
+    "compilationSource": "Agent session (Claude Code): PlatformIO local (.local-tools) run SUCCESS; package_firmware.py regenero dist y manifest 1.3.0. No flasheado en esta sesion.",
     "platformio": "6.1.19",
     "platform": "espressif32 6.12.0",
     "framework": "Arduino ESP32 2.0.17",
     "toolchain": "riscv32-esp 8.4.0+2021r2-patch5",
-    "staticRamBytes": 56372,
-    "applicationSizeBytes": 795306,
-    "imageSizeBytes": 824576,
+    "staticRamBytes": 70164,
+    "applicationSizeBytes": 805550,
+    "imageSizeBytes": 836928,
     "imageChipId": 5,
     "flashMode": "DIO",
     "flashFrequency": "40MHz",
@@ -22,33 +41,106 @@
     "partitionBoundsVerified": true,
     "segmentManifestSha256Verified": true,
     "installerRejectsPreviousImage": true,
-    "physicalBootVerified": false
+    "physicalBootVerified": true,
+    "physicalBootEvidence": "Flasheado por esptool write-flash en COM6 (ESP32-C3 rev v0.4, MAC 44:bd:8d:46:94:84), los 4 segmentos verificados con Hash of data verified; tras reset el firmware responde hello: version=1.3.0, active=true."
   },
   "tests": {
-    "unitTestsPassed": 19,
+    "unitTestsPassed": 24,
     "browser": {
       "passed": true,
+      "method": "Demo (--demo, sin radio) en navegador integrado",
       "checks": [
-        "SSID change",
-        "pause/start",
-        "private toggle",
-        "CSV export",
-        "anonymous wall",
-        "mobile overflow",
+        "wall headline updated (WiFi GRATIS / CONTRASENA GRATIS)",
+        "login-mode wall shows username in clear + masked password",
+        "wall device badge (device/os/lang) per sheep, no hostname/MAC",
+        "operator table username/password/device columns",
+        "private toggle reveals hostname, full credentials, MAC(rand) and RSSI",
+        "portal mode selector + capture notice",
         "no JS exceptions"
       ]
     },
     "javascriptSyntaxPassed": true
   },
   "hardware": {
-    "agentUsbWriteVerified": false,
-    "userReportedPortalFlow": true
+    "usbAvailableInCurrentSession": true,
+    "port": "COM6",
+    "chip": "ESP32-C3 (QFN32) rev v0.4, 4MB XMC, MAC 44:bd:8d:46:94:84",
+    "backup": "backups/ESP32C3-20261125-110412.bin (4194304 bytes, SHA-256 b1249b7f... validado)",
+    "flashed": true,
+    "flashedVersion": "1.3.0",
+    "flashVerified": "esptool write-flash de 4 segmentos, cada uno con Hash of data verified; firmware responde hello 1.3.0 tras reset",
+    "radioAcceptancePassed": false,
+    "reason": "Flasheado y arranque verificado por serie. Falta la prueba de aceptacion sobre telefonos reales (captura de credenciales y huella de dispositivo/hostname) que realiza el usuario. Nota: la lectura de respaldo de 4MB fallo dos veces por inestabilidad del USB-Serial/JTAG (Packet content transfer stopped); la escritura corta de firmware si completo."
   },
   "case": {
-    "format": "OpenSCAD",
-    "status": "Concepto parametrico; medidas y ajuste fisico no verificados"
+    "format": "STL + SCAD + Python",
+    "status": "Mesh validated; physical fit, slicing and thermal results unverified",
+    "validation": {
+      "base": {
+        "watertight": true,
+        "consistentWinding": true,
+        "connectedComponents": 1,
+        "volumeMm3": 4825.5,
+        "triangles": 373204,
+        "boundsMm": [
+          [
+            -17.0,
+            -20.0,
+            0.0
+          ],
+          [
+            17.0,
+            24.0,
+            15.0
+          ]
+        ]
+      },
+      "lid": {
+        "watertight": true,
+        "consistentWinding": true,
+        "connectedComponents": 1,
+        "volumeMm3": 1864.19,
+        "triangles": 155184,
+        "boundsMm": [
+          [
+            -17.0,
+            -20.0,
+            0.0
+          ],
+          [
+            17.0,
+            24.0,
+            4.0
+          ]
+        ]
+      },
+      "gridMm": 0.2,
+      "units": "mm",
+      "physicalFitVerified": false,
+      "thermalPerformanceMeasured": false,
+      "printLayoutObjects": 2,
+      "printLayoutBoundsMm": [
+        82,
+        44,
+        15
+      ],
+      "nozzleAssumedMm": 0.4,
+      "pcbNominalMm": [
+        22.52,
+        18.0,
+        1.6
+      ],
+      "assembledHeightMm": 16.6,
+      "lidClearancePerSideMm": 0.3,
+      "preview": "case_preview.png",
+      "digitalChecks": {
+        "assembledBaseLidIntersectionVoxels": 0,
+        "nominalPcbBlockIntersectionVoxels": 0,
+        "scope": "Nominal PCB envelope only, not components, solder, cable or actual board measurements"
+      }
+    }
   },
-  "panelVersion": "1.0.3",
+  "panelVersion": "1.3.0",
   "usbPatch": {
     "unitTestsPassed": 17,
     "lostFirstReplyTestPassed": true,
@@ -57,12 +149,45 @@
     "physicalConnectionVerified": false,
     "updatedUtc": "2026-11-04T21:48:03.884013+00:00"
   },
+  "previousBuild": {
+    "compiled": true,
+    "platformio": "6.1.19",
+    "platform": "espressif32 6.12.0",
+    "framework": "Arduino ESP32 2.0.17",
+    "toolchain": "riscv32-esp 8.4.0+2021r2-patch5",
+    "target": "esp32c3",
+    "flashMode": "DIO",
+    "flashFrequency": "40MHz",
+    "flashMinimumBytes": 4194304,
+    "staticRamBytes": 56372,
+    "applicationSizeBytes": 795172,
+    "imageSizeBytes": 824432,
+    "imageChipId": 5,
+    "imageChecksumVerified": true,
+    "imageValidationHashVerified": true,
+    "partitionBoundsVerified": true,
+    "segmentManifestSha256Verified": true,
+    "telemetryEnabled": false
+  },
   "sourceFix": {
     "networkBeforeSockets": true,
     "httpRestartLifecycleCorrected": true,
     "unitTestsPassed": 18,
     "physicalValidation": false,
     "updatedUtc": "2026-11-04T21:58:55.934529+00:00"
+  },
+  "buildAttempt": {
+    "publicCompilerMetadataRetrieved": true,
+    "requiredCompiler": "8.4.0+2021r2-patch5",
+    "compilerDownloadComplete": true,
+    "compilerArchiveSha256Verified": true,
+    "platformioDependenciesResolved": true,
+    "compilationAttempted": true,
+    "compilationComplete": true,
+    "wslAccess": "E_ACCESSDENIED",
+    "serialAccess": "PermissionError13 WinError5",
+    "installedFirmwareChanged": false,
+    "priorAgentSessionCompilerWindowsError": 623
   },
   "presentationRestart": {
     "usesExistingFirmware": "1.0.2",
@@ -78,8 +203,18 @@
     },
     "physicalPhoneRepeatVerified": false
   },
-  "publication": {
-    "sourceCheckpoint": "panel 1.0.3 / firmware 1.0.2",
-    "latestLocalArtworkAndStlSynced": false
+  "wallArtwork": {
+    "passed": true,
+    "localImageLoaded": true,
+    "sheepRendered": 3,
+    "privateDataAbsent": true,
+    "mobileOverflow": false,
+    "javascriptErrors": []
+  },
+  "consolidation": {
+    "path": "C:\\Users\\R0G3R\\Documents\\Tools\\ESP32\\RF5-WolfLab",
+    "recordsPreserved": true,
+    "legacyArchive": "backups/legacy-wolflab.zip",
+    "legacyEmptyFolderInUse": true
   }
 }

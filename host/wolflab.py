@@ -1,4 +1,4 @@
-"""RF5 WolfLab USB panel 1.0.3; use C3 firmware 1.0.2 for the corrected startup."""
+"""RF5 WolfLab USB panel 1.0.4; use C3 firmware 1.0.2 for the corrected startup."""
 from __future__ import annotations
 import argparse
 import csv
@@ -19,7 +19,7 @@ from urllib.parse import urlsplit, parse_qs
 
 ROOT=Path(__file__).resolve().parents[1]
 WEB=ROOT/'host/web'
-DEFAULT=dict(ssid='WiFi Gratis',title='Acceso Wi-Fi',campaign='WolfLab demo',location='Presentacion',identifierMode='campaign',durationMin=15,channel=6)
+DEFAULT=dict(ssid='WiFi Gratis',title='Acceso Wi-Fi',campaign='WolfLab demo',location='Presentacion',identifierMode='campaign',portalMode='login',durationMin=15,channel=6)
 
 def validate_config(value):
     if not isinstance(value,dict):raise ValueError('Configuracion invalida')
@@ -35,7 +35,46 @@ def validate_config(value):
         out[key]=n
     if value.get('identifierMode') not in ('campaign','employee'):raise ValueError('Identificador invalido')
     out['identifierMode']=value['identifierMode']
+    if value.get('portalMode') not in ('login','awareness'):raise ValueError('Modo de portal invalido')
+    out['portalMode']=value['portalMode']
     return out
+
+def mask_secret(value):
+    """Public Wall of Sheep display: reveal only the first character, bullet the rest."""
+    s=str(value or '')
+    if not s:return ''
+    return s[0]+'•'*min(len(s)-1,9)
+
+def parse_ua(ua):
+    """Coarse device/OS/browser from the User-Agent string. Best-effort, no model guess."""
+    u=str(ua or '');low=u.lower()
+    if 'ipad' in low or 'tablet' in low or ('android' in low and 'mobile' not in low):device='Tablet'
+    elif any(x in low for x in ('iphone','ipod','android','mobile','windows phone')):device='Celular'
+    elif any(x in low for x in ('windows nt','macintosh','mac os x','cros','x11','linux')):device='PC'
+    else:device=''
+    if 'iphone' in low or 'ipad' in low or 'ipod' in low or 'cpu os' in low:os_='iOS'
+    elif 'android' in low:os_='Android'
+    elif 'windows nt' in low:os_='Windows'
+    elif 'cros' in low:os_='ChromeOS'
+    elif 'mac os x' in low or 'macintosh' in low:os_='macOS'
+    elif 'linux' in low:os_='Linux'
+    else:os_=''
+    if 'edg/' in low or 'edgios' in low or 'edga' in low:browser='Edge'
+    elif 'opr/' in low or 'opera' in low:browser='Opera'
+    elif 'samsungbrowser' in low:browser='Samsung Internet'
+    elif 'firefox' in low or 'fxios' in low:browser='Firefox'
+    elif 'crios' in low or ('chrome' in low and 'chromium' not in low):browser='Chrome'
+    elif 'safari' in low:browser='Safari'
+    else:browser=''
+    return device,os_,browser
+
+def device_badge(ua,lang=''):
+    """Short public label, e.g. 'Celular · iOS · es-GT'. Never exposes MAC or raw UA."""
+    device,os_,_=parse_ua(ua)
+    parts=[p for p in (device,os_) if p]
+    lang=str(lang or '').split(',')[0].strip()
+    if lang:parts.append(lang)
+    return ' · '.join(parts)
 
 def csv_safe(value):
     s=str(value if value is not None else '')
@@ -47,7 +86,10 @@ class Store:
         self.lock=threading.RLock();self.retention_days=retention_days
         self.config=dict(DEFAULT);self.status={};self.connected=False;self.port='';self.error='Buscando firmware WolfLab por USB...';self.last_seen=None
         with self.db() as db:
-            db.execute('''CREATE TABLE IF NOT EXISTS records(boot_id TEXT,seq INTEGER,observed_utc TEXT,uptime_ms INTEGER,alias TEXT,name TEXT,identifier TEXT,mode TEXT,campaign TEXT,location TEXT,ssid TEXT,PRIMARY KEY(boot_id,seq))''')
+            db.execute('''CREATE TABLE IF NOT EXISTS records(boot_id TEXT,seq INTEGER,observed_utc TEXT,uptime_ms INTEGER,alias TEXT,name TEXT,identifier TEXT,username TEXT,password TEXT,mac TEXT,mac_random INTEGER,rssi INTEGER,ua TEXT,lang TEXT,hostname TEXT,mode TEXT,campaign TEXT,location TEXT,ssid TEXT,PRIMARY KEY(boot_id,seq))''')
+            have={r[1] for r in db.execute('PRAGMA table_info(records)')}
+            for col,decl in [('username','TEXT'),('password','TEXT'),('mac','TEXT'),('mac_random','INTEGER'),('rssi','INTEGER'),('ua','TEXT'),('lang','TEXT'),('hostname','TEXT')]:
+                if col not in have:db.execute(f'ALTER TABLE records ADD COLUMN {col} {decl}')
             self.prune(db)
         if __import__('os').name!='nt':self.path.chmod(0o600);self.path.parent.chmod(0o700)
     @contextmanager
@@ -71,21 +113,30 @@ class Store:
         with self.lock,self.db() as db:
             self.prune(db)
             for r in incoming:
-                db.execute('INSERT OR IGNORE INTO records VALUES(?,?,?,?,?,?,?,?,?,?,?)',(boot_id,int(r['seq']),now,int(r['uptimeMs']),str(r['alias'])[:32],str(r.get('name',''))[:64],str(r.get('identifier',''))[:32],str(r.get('mode',''))[:16],str(r.get('campaign',''))[:64],str(r.get('location',''))[:64],str(r.get('ssid',''))[:32]))
+                db.execute('INSERT OR IGNORE INTO records(boot_id,seq,observed_utc,uptime_ms,alias,name,identifier,username,password,mac,mac_random,rssi,ua,lang,hostname,mode,campaign,location,ssid) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',(boot_id,int(r['seq']),now,int(r['uptimeMs']),str(r['alias'])[:32],str(r.get('name',''))[:64],str(r.get('identifier',''))[:32],str(r.get('username',''))[:64],str(r.get('password',''))[:64],str(r.get('mac',''))[:17],1 if r.get('macRandom') else 0,int(r.get('rssi',0)),str(r.get('ua',''))[:160],str(r.get('lang',''))[:48],str(r.get('hostname',''))[:32],str(r.get('mode',''))[:16],str(r.get('campaign',''))[:64],str(r.get('location',''))[:64],str(r.get('ssid',''))[:32]))
             self.config,self.status=config,status;self.connected=True;self.error='';self.last_seen=now
     def disconnect(self,error):
         with self.lock:self.connected=False;self.error=str(error)[:250]
     def records(self):
         with self.lock,self.db() as db:
             self.prune(db);db.row_factory=sqlite3.Row
-            return [dict(r) for r in db.execute('SELECT * FROM records ORDER BY observed_utc DESC,seq DESC LIMIT 5000')]
+            out=[]
+            for row in db.execute('SELECT * FROM records ORDER BY observed_utc DESC,seq DESC LIMIT 5000'):
+                r=dict(row);device,os_,browser=parse_ua(r.get('ua'))
+                r.update(device=device,os=os_,browser=browser)
+                out.append(r)
+            return out
     def state(self,public=False):
         with self.lock:
             out=dict(connected=self.connected,config=dict(self.config),status=dict(self.status),lastSeen=self.last_seen)
             if public:
                 with self.db() as db:
                     self.prune(db)
-                    out['recent']=[dict(alias=r[0],uptime_ms=r[1]) for r in db.execute('SELECT alias,uptime_ms FROM records WHERE boot_id=? ORDER BY seq DESC LIMIT 12',(self.status.get('bootId',''),))]
+                    rows=db.execute('SELECT alias,uptime_ms,mode,username,password,ssid,ua,lang FROM records WHERE boot_id=? ORDER BY seq DESC LIMIT 12',(self.status.get('bootId',''),))
+                    # Public wall: username in clear, password masked, device badge coarse.
+                    # The full password, the MAC and the raw User-Agent never leave this host;
+                    # they are only exposed on the local operator panel.
+                    out['recent']=[dict(alias=r[0],uptime_ms=r[1],mode=r[2] or '',username=r[3] or '',secret=mask_secret(r[4]),ssid=r[5] or '',device=device_badge(r[6],r[7])) for r in rows]
             else:out.update(error=self.error,port=self.port,records=self.records(),retentionDays=self.retention_days)
             return out
     def clear(self):
@@ -179,10 +230,22 @@ class DemoBridge:
         self.store.port='DEMO / SIN RADIO'
         for _ in range(3):self.add()
         self.refresh();threading.Thread(target=self.run,daemon=True,name='WolfLab-demo').start()
+    DEMO_UAS=[
+        ('Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1','es-GT,es;q=0.9',True),
+        ('Mozilla/5.0 (Linux; Android 14; SM-G991B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36','es-419,es;q=0.8',True),
+        ('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36 Edg/126.0.0.0','en-US,en;q=0.9',False),
+        ('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Safari/605.1.15','es-ES,es;q=0.9',True),
+        ('Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Mobile Safari/537.36','pt-BR,pt;q=0.9',True)]
     def add(self):
         self.seq+=1;self.count+=1
-        self.rows.append(dict(seq=self.seq,uptimeMs=int((time.monotonic()-self.boot_at)*1000),alias=f'Oveja {self.seq:03}',name=f'Demo {self.seq:03}',identifier=f'DEMO-{self.seq:03}',mode=self.config['identifierMode'],campaign=self.config['campaign'],location=self.config['location'],ssid=self.config['ssid']))
-        self.rows=self.rows[-128:]
+        login=self.config.get('portalMode','login')=='login'
+        ua,lang,rnd=self.DEMO_UAS[self.seq%len(self.DEMO_UAS)]
+        mac=('%02x:'%(0x02 if rnd else 0x3c))+'%02x:%02x:%02x:%02x:%02x'%((self.seq*37)&0xff,(self.seq*11)&0xff,(self.seq*71)&0xff,(self.seq*53)&0xff,(self.seq*29)&0xff)
+        hostname=['iPhone-de-Ana','Galaxy-de-Luis','DESKTOP-4F8A2C','MacBook-Pro','Pixel-de-Sofia'][self.seq%5]
+        row=dict(seq=self.seq,uptimeMs=int((time.monotonic()-self.boot_at)*1000),alias=f'Oveja {self.seq:03}',name='',identifier='',username='',password='',mac=mac,macRandom=rnd,rssi=-40-(self.seq*7)%50,ua=ua,lang=lang,hostname=hostname,mode='login' if login else self.config['identifierMode'],campaign=self.config['campaign'],location=self.config['location'],ssid=self.config['ssid'])
+        if login:row.update(username=f'usuario{self.seq:02}@correo-demo.com',password=['Verano2026!',' clave123','P@ssw0rd','demo.2026','sheep$'][self.seq%5])
+        else:row.update(name=f'Demo {self.seq:03}',identifier=f'DEMO-{self.seq:03}')
+        self.rows.append(row);self.rows=self.rows[-128:]
     def refresh(self):
         elapsed=int(time.monotonic()-self.started_at)
         if elapsed>=self.config['durationMin']*60:self.active=False
@@ -227,9 +290,9 @@ def make_handler(store,bridge,demo,wall_key,admin_key):
             parsed=urlsplit(self.path);path=parsed.path;q=parse_qs(parsed.query)
             if path=='/' and self.local():return self.send((WEB/'index.html').read_text(encoding='utf-8').replace('{{ADMIN_KEY}}',admin_key),'text/html; charset=utf-8')
             if path=='/wall' and self.wall_ok(q):return self.send((WEB/'wall.html').read_bytes(),'text/html; charset=utf-8')
-            if path in ('/assets/style.css','/assets/app.js','/assets/wall.js','/assets/wolf.svg','/assets/sheep.svg'):
+            if path in ('/assets/style.css','/assets/app.js','/assets/wall.js','/assets/wolf.svg','/assets/sheep.svg','/assets/wolf-wall.png'):
                 name=path.rsplit('/',1)[1]
-                ctype='image/svg+xml' if name.endswith('.svg') else 'text/css; charset=utf-8' if name.endswith('.css') else 'text/javascript; charset=utf-8'
+                ctype='image/png' if name.endswith('.png') else 'image/svg+xml' if name.endswith('.svg') else 'text/css; charset=utf-8' if name.endswith('.css') else 'text/javascript; charset=utf-8'
                 return self.send((WEB/name).read_bytes(),ctype)
             if path=='/api/public' and self.wall_ok(q):
                 result=store.state(public=True);result['demo']=demo;return self.send(result)
@@ -240,7 +303,7 @@ def make_handler(store,bridge,demo,wall_key,admin_key):
             if path=='/api/ports':return self.send(serial_ports())
             if path=='/api/export.json':return self.send(dict(schema='rf5-wolflab/1',exportedUtc=datetime.now(timezone.utc).isoformat(),identity='Declarada por el visitante; no verificada',records=store.records()))
             if path=='/api/export.csv':
-                out=io.StringIO(newline='');keys=['boot_id','seq','observed_utc','uptime_ms','alias','name','identifier','mode','campaign','location','ssid']
+                out=io.StringIO(newline='');keys=['boot_id','seq','observed_utc','uptime_ms','alias','name','identifier','username','password','hostname','device','os','browser','mac','mac_random','rssi','lang','ua','mode','campaign','location','ssid']
                 writer=csv.DictWriter(out,fieldnames=keys);writer.writeheader()
                 for r in store.records():writer.writerow({k:csv_safe(r[k]) for k in keys})
                 return self.send('\ufeff'+out.getvalue(),'text/csv; charset=utf-8')

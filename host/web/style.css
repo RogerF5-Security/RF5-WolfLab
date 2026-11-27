@@ -4,3 +4,22 @@
 @media(max-width:740px){.shell{padding:0 18px}.top{height:90px}.brand{font-size:14px;gap:8px}.brand-icon{width:43px;height:43px;font-size:25px}.brand small{font-size:7px;letter-spacing:1.1px}.header-right{gap:6px}.header-right .button{font-size:10px;padding:9px}.hero{grid-template-columns:1fr;padding:28px 0;gap:22px}h1{font-size:38px}.device-card{padding:20px}.metrics{grid-template-columns:1fr 1fr;gap:10px}.metrics article{padding:15px}.metrics b{font-size:30px}.workspace{grid-template-columns:1fr}.two-col{grid-template-columns:1fr}.section-head{gap:12px}.form-actions{align-items:flex-start;flex-direction:column;gap:10px}.evidence-footer{align-items:flex-start;flex-direction:column}.page-footer{flex-direction:column;gap:7px}.wall-shell{padding:25px}.wall-heading{grid-template-columns:1fr;gap:20px}.wall-heading p{max-width:none}.wall-heading h1{font-size:46px}.wall-metrics{gap:8px}.wall-metrics article{padding:12px;display:block}.wall-metrics b{font-size:38px}.wall-metrics span{display:block;font-size:10px;margin-top:8px}.flock{grid-template-columns:repeat(3,1fr)}.wall-foot{flex-direction:column;align-items:flex-start}.wall-status{font-size:10px}.wall-top .brand small{display:none}}
 
 .next-demo{display:block;width:100%;margin-top:12px}
+
+/* Wolf behind the wall: original artwork, served locally; no external requests. */
+.wall-body{background:#080b0a url('/assets/wolf-wall.png') center top/cover fixed no-repeat}
+.wall-body::before{content:"";position:fixed;inset:0;background:linear-gradient(90deg,rgba(3,8,7,.92),rgba(3,8,7,.43) 54%,rgba(3,8,7,.13)),linear-gradient(0deg,rgba(3,8,7,.97),transparent 85%);pointer-events:none;z-index:0}
+.wall-shell{position:relative;z-index:1}
+.wall-top{border-color:#6e4b34;background:#07100b80;padding:18px 22px;border-radius:12px}
+.wall-heading{min-height:290px;align-items:center;gap:32px}
+.wall-heading h1{font-size:clamp(34px,4.8vw,76px);line-height:1.07;letter-spacing:-2px;text-shadow:0 3px 30px #000;max-width:900px}
+.wall-heading h1 em{color:#f3bc63}
+.wall-heading p{align-self:end;background:#08110dcc;border:1px solid #715234;padding:18px;border-radius:10px}
+.wall-metrics article,.sheep{background:#07100dee;backdrop-filter:blur(7px)}
+.wall-metrics b{color:#f3bc63}.sheep{border-color:#826031;box-shadow:0 10px 35px #0006}.sheep b{color:#f3bc63}
+.wall-foot{background:#06100cdd;border-radius:10px;padding:18px 22px;margin-top:24px}
+@media(max-width:760px){.wall-body{background-position:64% top;background-attachment:scroll}.wall-heading{min-height:240px;grid-template-columns:1fr}.wall-heading p{margin:0;max-width:100%}.wall-heading h1{letter-spacing:-1px}.wall-top{padding:12px}.wall-shell{padding:18px 4vw}.wall-top .brand small{font-size:7px}.wall-status{font-size:10px}}
+
+.sheep .cred{margin-top:7px;display:flex;flex-direction:column;gap:2px;word-break:break-all}.sheep .cred-user{font-size:11px;color:#eef3fb;font-weight:600;margin:0}.sheep .cred-pass{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;color:#ff9f6b;letter-spacing:2px;margin:0}.sheep .cred-action{color:var(--mint);font-size:9px;margin-top:5px}
+
+td.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:1px}
+.sheep .cred-device{color:#9fb3c8;font-size:9px;margin-top:4px;letter-spacing:.3px}

@@ -1,0 +1,22 @@
+# RF5 WolfLab - bettercap caplet (richer alternative to wolf-sniff.py).
+# Passive cleartext credential sniffing for an authorized Wall of Sheep demo.
+# bettercap's net.sniff has built-in parsers (HTTP, FTP, POP3, IMAP, SMTP...).
+#
+# Install on the Pineapple MK7 (if packaged) or run from a laptop in-path:
+#   bettercap -iface br-lan -caplet /root/wolflab/sniffer/wolf-sheep.cap
+#
+# This prints captured credentials to bettercap's event stream. To feed them into
+# the WolfLab Wall, tee bettercap's output into the parser bridge, e.g.:
+#   bettercap -iface br-lan -caplet wolf-sheep.cap | python3 bettercap-bridge.py
+# (bettercap output formats vary by version; verify on the device.)
+
+set $ {by}{fw}{env.iface}{reset} WolfLab>
+
+# Only sniff, never spoof: this is an in-path passive demo on an authorized AP.
+set net.sniff.verbose false
+set net.sniff.local   true
+set net.sniff.filter  "tcp port 80 or tcp port 21 or tcp port 110 or tcp port 143 or tcp port 25"
+set net.sniff.output  /tmp/wolflab/bettercap-sniff.log
+
+events.clear
+net.sniff on

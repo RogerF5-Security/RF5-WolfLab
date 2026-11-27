@@ -1,0 +1,12 @@
+/* RF5 WolfLab - Evil Portal login styling (believable free-Wi-Fi sign-in). */
+*{box-sizing:border-box}
+.portal-body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:#0d1424;color:#eef3fb;font:16px system-ui}
+.portal-card{width:100%;max-width:420px;padding:30px;border:1px solid #35465e;border-radius:22px;background:#172237}
+.portal-logo{font-size:30px}
+.portal-card h1{font-size:26px;margin:.2em 0}
+.portal-card p{color:#b8c6dc;line-height:1.6}
+label{display:block;margin:20px 0 8px;font-size:14px}
+input,button{width:100%;padding:13px;border-radius:10px;font:inherit}
+input{background:#0e182b;color:#fff;border:1px solid #455773}
+button{margin-top:22px;background:#83e4ba;color:#102c20;border:0;font-weight:700;cursor:pointer}
+.portal-note{font-size:12px;color:#92a3bd}

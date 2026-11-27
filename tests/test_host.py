@@ -22,14 +22,47 @@ class HostTests(unittest.TestCase):
             with urllib.request.urlopen(req,timeout=3) as r:return r.status,r.read(),r.headers
         except urllib.error.HTTPError as e:
             with e:return e.code,e.read(),e.headers
-    def test_public_has_no_private_fields(self):
-        self.bridge.rows[0].update(name='SECRET-PERSON',identifier='PRIVATE-EMPLOYEE');self.bridge.boot_id='private-test';self.bridge.refresh()
-        code,body,_=self.request('/api/public',key='');self.assertEqual(code,200);self.assertNotIn(b'SECRET-PERSON',body);self.assertNotIn(b'PRIVATE-EMPLOYEE',body)
-        self.assertEqual(set(json.loads(body)['recent'][0]),{'alias','uptime_ms'})
+    def test_public_masks_password_and_hides_declared_pii(self):
+        self.bridge.config['portalMode']='login'
+        self.bridge.rows[0].update(name='SECRET-PERSON',identifier='PRIVATE-EMPLOYEE',username='victima@corp.com',password='SuperSecret123',mode='login',
+            mac='a1:b2:c3:d4:e5:f6',macRandom=True,ua='Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) Safari/604.1',lang='es-GT,es;q=0.9',hostname='DESKTOP-SECRET')
+        self.bridge.boot_id='private-test';self.bridge.refresh()
+        code,body,_=self.request('/api/public',key='');self.assertEqual(code,200)
+        data=json.loads(body);item=next(i for i in data['recent'] if i['username']=='victima@corp.com')
+        # Declared name/identifier, full password, MAC, raw UA and hostname never reach the public wall.
+        for leak in (b'SECRET-PERSON',b'PRIVATE-EMPLOYEE',b'SuperSecret123',b'a1:b2:c3:d4:e5:f6',b'Mozilla',b'DESKTOP-SECRET'):self.assertNotIn(leak,body)
+        # Username shown; password one char then bulleted; coarse device badge only.
+        self.assertEqual(item['secret'],'S'+'•'*9)
+        self.assertEqual(item['device'],'Celular · iOS · es-GT')
+        self.assertEqual(set(item),{'alias','uptime_ms','mode','username','secret','ssid','device'})
+    def test_parse_ua_device_os_browser(self):
+        self.assertEqual(w.parse_ua('Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) Version/17.5 Mobile Safari/604.1'),('Celular','iOS','Safari'))
+        self.assertEqual(w.parse_ua('Mozilla/5.0 (Linux; Android 14; SM-G991B) Chrome/126.0 Mobile Safari/537.36'),('Celular','Android','Chrome'))
+        self.assertEqual(w.parse_ua('Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/126.0 Safari/537.36 Edg/126.0'),('PC','Windows','Edge'))
+        self.assertEqual(w.parse_ua(''),('','',''))
+    def test_mask_secret_helper(self):
+        self.assertEqual(w.mask_secret(''),'');self.assertEqual(w.mask_secret('a'),'a')
+        self.assertEqual(w.mask_secret('abc'),'a••');self.assertEqual(w.mask_secret('a'*50),'a'+'•'*9)
+    def test_login_credentials_survive_export(self):
+        self.bridge.config['portalMode']='login'
+        self.bridge.rows[0].update(username='user@x.com',password='Clave.2026',hostname='iPhone-de-Ana',mode='login');self.bridge.boot_id='exp';self.bridge.refresh()
+        code,body,_=self.request('/api/export.csv');self.assertEqual(code,200)
+        for v in (b'user@x.com',b'Clave.2026',b'iPhone-de-Ana'):self.assertIn(v,body)
+    def test_operator_records_include_hostname(self):
+        self.bridge.rows[0].update(hostname='DESKTOP-9Z',ua='Mozilla/5.0 (Windows NT 10.0) Chrome/126 Safari/537');self.bridge.boot_id='h';self.bridge.refresh()
+        code,body,_=self.request('/api/state');self.assertEqual(code,200)
+        rec=next(r for r in json.loads(body)['records'] if r['hostname']=='DESKTOP-9Z')
+        self.assertEqual((rec['device'],rec['os']),('PC','Windows'))
     def test_admin_requires_token_and_same_origin(self):
         self.assertEqual(self.request('/api/state',key='bad')[0],403)
         self.assertEqual(self.request('/api/control',{'action':'pause'},extra={'Origin':'https://evil.example'})[0],403);self.assertTrue(self.bridge.active)
         self.assertEqual(self.request('/api/control',{'action':'pause'})[0],200);self.assertFalse(self.bridge.active)
+    def test_wall_uses_local_background_asset(self):
+        code,body,headers=self.request('/assets/wolf-wall.png',key='')
+        self.assertEqual(code,200);self.assertEqual(headers['Content-Type'],'image/png')
+        self.assertTrue(body.startswith(b'\x89PNG\r\n\x1a\n'))
+        code,wall,_=self.request('/wall',key='')
+        self.assertEqual(code,200);self.assertIn(b'WiFi GRATIS',wall)
     def test_config_rejects_utf8_overflow_atomically(self):
         c=dict(w.DEFAULT,ssid='🐺'*9);self.assertEqual(self.request('/api/configure',{'config':c})[0],400);self.assertEqual(self.bridge.config['ssid'],w.DEFAULT['ssid'])
         c=dict(w.DEFAULT,ssid='Evento_2');self.assertEqual(self.request('/api/configure',{'config':c})[0],200);self.assertEqual(self.store.config['ssid'],'Evento_2')

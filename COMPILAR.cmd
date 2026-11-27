@@ -2,12 +2,12 @@
 setlocal
 set PLATFORMIO_SETTING_ENABLE_TELEMETRY=no
 cd /d "%~dp0"
-rem Reutiliza las dependencias locales si este proyecto esta en el workspace ESP32.
-if exist "..\..\ESP32-Sentinel-Web\.venv\Lib\site-packages\platformio\__init__.py" (
-  for %%I in ("..\..\ESP32-Sentinel-Web\.venv\Lib\site-packages") do set "PYTHONPATH=%%~fI"
+rem Cache privado de este proyecto; no se publica en Git.
+if exist ".local-tools\platformio-python\platformio\__init__.py" (
+  set "PYTHONPATH=%CD%\.local-tools\platformio-python"
 )
-if exist "..\..\.wolflab-build\packages\toolchain-riscv32-esp\package.json" (
-  for %%I in ("..\..\.wolflab-build") do set "PLATFORMIO_CORE_DIR=%%~fI"
+if exist ".local-tools\platformio-core\packages\toolchain-riscv32-esp\package.json" (
+  set "PLATFORMIO_CORE_DIR=%CD%\.local-tools\platformio-core"
 )
 python -m platformio run -j 2
 if errorlevel 1 (

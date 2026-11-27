@@ -31,6 +31,6 @@ class BootstrapTests(unittest.TestCase):
         spec=importlib.util.spec_from_file_location('install_guard',path);module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp);(root/'dist').mkdir();(root/'dist/manifest.json').write_text(json.dumps({'chip':'esp32c3','version':'1.0.1','files':[]}))
-            with patch.object(module,'ROOT',root),self.assertRaisesRegex(RuntimeError,'1.0.2'):
+            with patch.object(module,'ROOT',root),self.assertRaisesRegex(RuntimeError,'1.3.0'):
                 module.verify_dist()
 if __name__=='__main__':unittest.main(verbosity=2)

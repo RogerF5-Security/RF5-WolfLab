@@ -1,10 +1,45 @@
 # RF5 WolfLab
 
-Portal de concientización Wi-Fi para **ESP32-C3 SuperMini**, con panel USB y mural de ovejas. Autor: Roger F5.
+![WolfLab: el lobo detras del muro](host/web/wolf-wall.png)
 
-## Empezar en casa
+**Un SSID conocido no demuestra quien esta detras.** WolfLab convierte un ESP32-C3 SuperMini en un punto de acceso con portal cautivo y un mural estilo *Wall of Sheep* (DEFCON) que demuestra, en vivo y en entornos autorizados, por que una web sin HTTPS expone las credenciales.
 
-Requiere Python 3.10 o posterior disponible como `python`.
+Autor: Roger F5. Interfaz en espanol. Funciona localmente; la placa no ofrece acceso a Internet.
+
+> **Uso autorizado.** Herramienta para campanas de concientizacion autorizadas y entornos controlados. Avisa a los participantes que es un ejercicio e indicales cambiar cualquier contrasena real que hayan ingresado.
+
+## Modos del portal
+
+El operador elige el modo por campana desde el panel (se guarda en la placa):
+
+- **Captura de credenciales (Wall of Sheep).** El portal pide usuario y contrasena por HTTP sin cifrar. Al enviar, el mural muestra la oveja, el usuario en claro y la contrasena **enmascarada** (solo la primera letra; estilo DEFCON), y luego aparece una pagina que explica la leccion: eso viajo en texto plano y por eso se necesita TLS/SSL. El panel local del operador puede revelar la contrasena completa.
+- **Concientizacion (sin contrasena).** Comportamiento clasico: el portal solo pide un codigo de campana o IMB, nunca una contrasena. El mural muestra solo alias.
+
+En ambos modos la placa no da salida a Internet y no intercepta trafico externo: sirve su propio portal HTTP.
+
+## Version incluida
+
+- Panel **1.3.0**: captura de credenciales, mural con usuario + contrasena enmascarada + perfil del dispositivo, y modo concientizacion.
+- Firmware **1.3.0**: portal de login con captura, pagina educativa reforzada, huella de dispositivo (MAC, randomizacion, RSSI, User-Agent, idioma) y captura oportunista de hostname (NetBIOS/mDNS).
+- Carcasa **Wolf Vent v1**: base y tapa con silueta de lobo, ventilacion y fuentes parametricas.
+
+El firmware 1.3.0 cambia el comportamiento del portal, por lo que **requiere reflashear** una placa que tenga 1.0.x/1.1.0/1.2.0. Usa `INSTALAR_FIRMWARE.cmd` (los binarios ya estan en `dist/`).
+
+## Huella de dispositivo (perfilado pasivo)
+
+Al conectarse y enviar el formulario, la placa tambien registra, sin pedir nada mas:
+
+- **MAC de la estacion** y si es **aleatoria** (iOS/Android/Windows randomizan por SSID; sirve como pseudo-identificador por sesion, no como identidad persistente).
+- **RSSI** (proximidad aproximada).
+- **User-Agent** → tipo de equipo (**PC / celular / tablet**), **SO** y **navegador**.
+- **Idioma** declarado por el navegador (`Accept-Language`).
+- **Hostname del equipo** (oportunista): el dispositivo escucha los *broadcasts* que muchos equipos emiten al conectarse — **NetBIOS** (nombre de PC Windows) y **mDNS** (`hostname.local` de Apple/Android) — sin modo promiscuo. Depende de que el cliente los emita; no siempre aparece. Es el dato mas identificatorio (ej. `iPhone-de-Ana`, `DESKTOP-4F8A2C`), por eso va **solo al panel/archivo del operador, nunca al mural**.
+
+El mural publico muestra solo una etiqueta gruesa (ej. `Celular · iOS · es-GT`). La **MAC, el User-Agent y el hostname completos** no salen del host: quedan en el archivo privado local y solo se ven en el panel del operador. La placa no intercepta trafico externo ni HTTPS.
+
+## Retomar en otra PC
+
+Requiere Python 3.10 o posterior disponible como `python`. Git solo se necesita para clonar; tambien puedes descargar el ZIP desde GitHub.
 
 ```powershell
 git clone https://github.com/RogerF5-Security/RF5-WolfLab.git
@@ -12,37 +47,68 @@ cd RF5-WolfLab
 .\DEMO.cmd
 ```
 
-Para la placa real: cierra la demo, conecta el ESP32-C3 y ejecuta **ABRIR_PANEL.cmd**. Si hay varias placas, usa `ABRIR_PANEL.cmd --port COM6` con el puerto correspondiente. Los lanzadores instalan las dependencias Python si faltan.
+Para usar la placa conectada por USB, cierra la demo y abre `ABRIR_PANEL.cmd`. Los lanzadores instalan las dependencias Python si faltan. El firmware 1.2.0 requiere reflashear la placa (incluso si ya tenia 1.0.x/1.1.0) con `INSTALAR_FIRMWARE.cmd`; los binarios ya estan incluidos en `dist/`. Si prefieres compilar tu mismo, usa `COMPILAR.cmd`.
 
-Panel: http://127.0.0.1:8765/ · Portal del teléfono: http://192.168.4.1/.
+El STL listo para abrir en Bambu Studio esta en **[case/case.stl](case/case.stl)**. El codigo fuente completo y la guia de impresion estan en `case/`.
 
-- Cambia SSID, campaña y ubicación desde el panel; se guardan en la placa.
-- **Preparar otra demo** reinicia el AP y las sesiones para repetir desde el mismo teléfono. Conserva registros y escenario; desconecta momentáneamente las estaciones.
-- **Abrir mural** muestra los alias; F11 permite presentarlo en pantalla completa.
-- `DEMO.cmd` utiliza datos ficticios y no transmite Wi-Fi.
+## Uso rapido en Windows
 
-## Firmware
+1. Cierra la consola anterior del panel.
+2. Abre `ABRIR_PANEL.cmd` dentro de esta carpeta. Si hay varias placas: `ABRIR_PANEL.cmd --port COM6`.
+3. Abre http://127.0.0.1:8765/ y configura SSID, campana, ubicacion y duracion.
+4. Abre **Abrir mural** y pulsa F11 para presentarlo.
+5. Conecta un telefono a la red de la placa; si el portal no abre solo, visita http://192.168.4.1/.
+6. Usa **Preparar otra demo** para repetir con el mismo telefono. Reinicia el AP y las sesiones, conserva registros y escenario, y desconecta momentaneamente a todas las estaciones.
 
-Se incluye el firmware **1.0.2 compilado y verificado** en `dist/`. No hace falta PlatformIO para instalarlo.
+`DEMO.cmd` permite revisar el panel con datos ficticios y sin radio. El indicador DEMO se muestra explicitamente.
 
-Para una placa nueva ejecuta `INSTALAR_FIRMWARE.cmd`: verifica ESP32-C3 y 4 MB, exige un respaldo completo con SHA-256 antes de escribir y comprueba los segmentos. Si ya tienes WolfLab 1.0.2, los cambios del panel no requieren reflashear.
+Para una placa nueva usa `INSTALAR_FIRMWARE.cmd`. El instalador identifica ESP32-C3, confirma 4 MB y exige respaldo completo con SHA-256 antes de escribir. No uses otros modelos de placa.
 
-## Estado de esta sincronización
+## Que se observa
 
-Este repositorio recupera el **panel 1.0.3 y firmware 1.0.2** del paquete guardado y permite continuar el desarrollo. La integración más reciente del fondo del lobo y los STL generados en la PC todavía no se han sincronizado: la conexión con esa PC se interrumpió durante la publicación. No se presentan aquí como archivos ya subidos.
+| Dato | Significado |
+| --- | --- |
+| Asociaciones Wi-Fi | Conexiones y reconexiones de dispositivos; no personas unicas. |
+| Sesiones del portal | Aperturas del portal, incluidas posibles aperturas automaticas. |
+| Credenciales capturadas | En modo login: usuario y contrasena enviados al portal HTTP. Declarados por el visitante, no verificados. |
+| Perfil del dispositivo | MAC (y si es aleatoria), RSSI, tipo de equipo / SO / navegador (del User-Agent), idioma y hostname (NetBIOS/mDNS, oportunista). |
+| Mural | Alias Oveja; en modo login tambien usuario en claro, contrasena **enmascarada** y etiqueta gruesa del dispositivo (sin MAC, UA ni hostname). |
+| Archivo privado | Usuario, contrasena, MAC, User-Agent, idioma, hostname, escenario y marca temporal de cada envio, solo para el operador local. |
 
-Se incluye la fuente paramétrica actualizada `case/wolf_case.scad` del diseño Wolf Vent. En OpenSCAD selecciona `part="print"`, renderiza y exporta a STL. El ajuste físico sigue pendiente; consulta `case/README.md`.
+El firmware 1.2.0 captura lo que el visitante escribe en su propio portal HTTP (usuario, contrasena, campos del formulario) y la huella de red/navegador de su propia conexion al portal (MAC, RSSI, User-Agent, idioma). **No** intercepta trafico externo ni HTTPS, no da salida a Internet, no registra historial de navegacion ajeno. La MAC suele estar randomizada y el User-Agent no revela el modelo exacto; sirven para perfilar el equipo, no para identificar a una persona.
 
-## Datos y límites
+El mural publico **nunca** muestra la contrasena completa: solo la primera letra y el resto enmascarado. La contrasena completa queda en el archivo privado local (SQLite en `private/`, permisos restringidos, retencion configurable) y solo se revela desde el panel del operador en localhost. Usa el modo login unicamente en campanas autorizadas; en el modo concientizacion el portal no pide contrasenas.
 
-Se cuentan asociaciones (incluidas reconexiones), sesiones y formularios. Nombre e identificador son declarados, no verificados. El mural muestra alias. El firmware 1.0.2 no registra navegación externa, User-Agent, modelo exacto ni pantalla del teléfono.
+## Carcasa para imprimir
 
-El portal usa HTTP en una red abierta. No pide contraseñas ni MFA. Para presentaciones usa códigos ficticios o de campaña. Los registros privados se guardan en `private/` y los respaldos de flash en `backups/`; ambos quedan excluidos de Git.
+![Carcasa: vista explosionada calculada desde los STL](case/case_exploded.png)
 
-## Desarrollo
+Abre `case/case.stl` en Bambu Studio: contiene base y tapa separadas, ya orientadas para imprimir. Consulta [la guia de impresion](case/README.md).
+
+## Estructura
+
+| Ruta | Contenido |
+| --- | --- |
+| `host/` | Panel USB, servidor local y recursos del mural. |
+| `src/` | Firmware Arduino del ESP32-C3. |
+| `dist/` | Binarios 1.0.2 y manifest SHA-256. |
+| `case/` | STL, fuentes, vistas y validacion geometrica. |
+| `pineapple/` | Edición WiFi Pineapple Mark VII (Evil Portal + sniffer HTTP + Wall). Ver [pineapple/README.md](pineapple/README.md). |
+| `tests/` | Pruebas de API, privacidad y protocolo serie. |
+| `tools/` | Instalador seguro y preparacion de firmware. |
+| `private/` | SQLite local; excluida de Git y del paquete publico. |
+| `backups/` | Respaldos de flash y migracion; excluidos de Git y del paquete publico. |
+
+Las dependencias cacheadas de compilacion, cuando estan disponibles, quedan en `.local-tools/`, tambien excluidas de Git. `COMPILAR.cmd` las reutiliza; de otro modo requiere PlatformIO Core instalado.
+
+## Desarrollo y verificacion
 
 ```powershell
 python -m unittest discover -s tests -v
+node --check host/web/app.js
+node --check host/web/wall.js
 ```
 
-Para compilar se requiere PlatformIO Core: `COMPILAR.cmd`. Para continuar después de la limpieza del historial, usa un clon nuevo y evita mezclar el historial antiguo.
+Para regenerar los STL, instala las dependencias de desarrollo y ejecuta `python case/generate_case.py`. `wolf_case.scad` permite exportar una geometria CAD continua con OpenSCAD. Los STL incluidos usan una malla de fabricacion de 0.2 mm. La guia detalla los limites de validacion.
+
+Antes de publicar el repositorio revisa `git status`: nunca incluyas `private`, `backups`, exportaciones, caches o datos de empleados. El paquete distribuible los excluye.

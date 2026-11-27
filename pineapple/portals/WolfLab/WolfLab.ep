@@ -1,0 +1,4 @@
+RF5 WolfLab captive portal for the WiFi Pineapple Mark VII Evil Portal module.
+This marker file (.ep) tells the Evil Portal module the folder is a portal.
+Do not leave stray `enable`/`disable` files here: some module versions fail to
+activate a portal when those are present.
